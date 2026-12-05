@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>점심약 확인</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="점심약">
+<meta name="theme-color" content="#0f6e4f">
+<link rel="manifest" href="medcheck.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/med-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/med-apple-touch.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm, personal
+   IDEA a pharmacy medicine envelope (약봉투) with a tear line and pill slots
+   PICTURE today's envelope: pill slots that fill once the photo is saved, deadline ring
+   COLOUR paper white, pharmacy green band, mint support, coral for overdue
+   TYPE IBM Plex Sans KR 700 / 400
+   LAYOUT green header band; envelope card full width; stats + calendar below; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#0e1714);--paper:light-dark(#ffffff,#15211d);--ink:light-dark(#14201b,#e8efe9);--mute:light-dark(#5b6b64,#a2b3ab);--green:light-dark(#0f7a57,#3cc08f);--band:light-dark(#0f6e4f,#0b4a36);--mint:light-dark(#dcf3e7,#173a2d);--coral:light-dark(#cf4329,#ff7a5e);--amber:light-dark(#b97a06,#f0b84a);--line:light-dark(#dfe6e2,#26352f)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px,env(safe-area-inset-left,0px))}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 0 72px}
+.top .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em}
+.top p{margin:6px 0 0;opacity:.85;font-size:15px}
+.tr{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.chip{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-size:14px;font-weight:500;white-space:nowrap}
+.chip.late{background:#fff;color:#cf4329}.chip.ok{background:#fff;color:#0f6e4f}
+.acct{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;min-height:36px}
+.sync{font-size:12px;opacity:.85}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<div><h1>점심약 확인</h1><p id="today">오늘</p></div>
+<div class="tr"><span class="chip" id="chip">불러오는 중</span><button class="acct" id="acct">구글 로그인</button><span class="sync" id="sync">이 기기에만 저장 중</span></div>
+</div></header>
+
+<style>
+.env{position:relative;margin-top:-52px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35);overflow:hidden}
+.env.late{border-color:var(--coral)}
+.envhead{display:flex;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:2px dashed var(--line);font-size:14px;color:var(--mute)}
+.envbody{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;padding:24px 20px;align-items:center}
+.slots{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;min-height:120px;align-items:center}
+.slots svg{width:clamp(78px,16vw,120px);height:auto}
+.ring{display:grid;place-items:center;position:relative}
+.ring svg{width:min(190px,100%);height:auto}
+.ring .t{position:absolute;text-align:center;line-height:1.15}
+.ring .big{font-size:clamp(26px,5vw,34px);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ring .sm{font-size:13px;color:var(--mute)}
+.msg{padding:0 20px 8px;font-size:16px;margin:0}
+.acts{display:flex;gap:10px;flex-wrap:wrap;padding:12px 20px 22px}
+.btn{min-height:48px;padding:10px 20px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:500}
+.btn.main{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;flex:1 1 220px;display:flex;align-items:center;justify-content:center;gap:8px}
+.env.late .btn.main{background:var(--coral);border-color:var(--coral)}
+.prev{display:none;gap:16px;padding:0 20px 20px;align-items:flex-start}
+.prev.on{display:flex;flex-wrap:wrap}
+.prev img{width:150px;max-width:100%;border-radius:12px;border:1px solid var(--line)}
+.prev .v{flex:1 1 220px}
+.banner{display:none;margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--coral);color:#fff;font-weight:500}
+.banner.on{display:block;animation:pulse 1.2s ease 2}
+@keyframes pulse{50%{transform:scale(1.015)}}
+@media(max-width:640px){.envbody{grid-template-columns:1fr}.ring{order:-1}}
+</style>
+<main class="wrap">
+<section class="env" id="env" aria-live="polite">
+<div class="envhead"><span>복용 시각 · 점심</span><span id="rule">마감 12:00 · 15분 간격 알림</span></div>
+<div class="envbody">
+<div class="slots" id="slots"></div>
+<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--green)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 60 60)"/></svg><div class="t"><div class="big" id="big">--:--</div><div class="sm" id="sm">마감까지</div></div></div>
+</div>
+<p class="msg" id="msg"></p>
+<div class="prev" id="prev"><img id="pimg" alt="찍은 사진"><div class="v"><p style="margin:0 0 6px;font-weight:700">사진 속 알약이 <span id="need">2</span>알인지 확인해 주세요</p><p style="margin:0 0 12px;color:var(--mute);font-size:15px">맞으면 기록하기를 눌러 주세요.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn main" id="save">기록하기</button><button class="btn" id="retake">다시 찍기</button></div></div></div>
+<div class="acts"><label class="btn main" id="camlbl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="camtxt">손 위 약 사진 찍기</span><input type="file" id="cam" accept="image/*" capture="environment" hidden></label><button class="btn" id="undo" hidden>오늘 기록 취소</button></div>
+</section>
+<div class="banner" id="banner">점심약 드실 시간이 지났어요. 약을 손에 올리고 사진을 찍어 주세요.</div>
+<p id="note" style="font-size:13px;color:var(--mute);margin:10px 2px 0">알림은 이 화면이 열려 있을 때만 울립니다. 홈 화면에 추가해 두면 더 편해요.</p>
+</main>
+
+<style>
+.track{padding:36px 0 56px}
+.track h2{font-size:24px;line-height:1.2;margin:0 0 14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:22px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:clamp(24px,4vw,30px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.nav{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .w{font-size:13px;color:var(--mute);padding:4px 0}
+.d{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-variant-numeric:tabular-nums}
+.d i{width:18px;height:8px;border-radius:5px;display:block}
+.d.on i{background:var(--green)}.d.lt i{background:var(--amber)}.d.ms i{border:2px solid var(--coral);height:9px}
+.d.td{outline:2px solid var(--green);outline-offset:-2px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}
+.leg i{display:inline-block;width:14px;height:7px;border-radius:4px;margin-right:5px;vertical-align:middle}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border:0}
+.list img,.list .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:var(--mint)}
+.list .tm{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.list small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:720px){.cols{grid-template-columns:1fr}}
+.set{padding:0 0 calc(56px + env(safe-area-inset-bottom,0px))}
+details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:14px;padding:6px 0 16px}
+.grid label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+.grid input,.grid select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;padding:0 0 16px}
+</style>
+<section class="track"><div class="wrap">
+<h2>복용 기록</h2>
+<div class="stats">
+<div class="stat"><b id="s1">–</b><span>이번 달 복용률</span></div>
+<div class="stat"><b id="s2">–</b><span>마감 전 복용</span></div>
+<div class="stat"><b id="s3">–</b><span>연속 복용</span></div>
+<div class="stat"><b id="s4">–</b><span>평균 복용 시각</span></div>
+</div>
+<div class="cols">
+<div class="card"><div class="mhead"><button class="nav" id="pm" aria-label="이전 달">‹</button><b id="mlabel"></b><button class="nav" id="nm" aria-label="다음 달">›</button></div><div class="cal" id="cal"></div>
+<div class="leg"><span><i style="background:var(--green)"></i>마감 전</span><span><i style="background:var(--amber)"></i>마감 후</span><span><i style="border:2px solid var(--coral)"></i>기록 없음</span></div></div>
+<div class="card"><b style="font-size:17px">최근 기록</b><ul class="list" id="list"></ul></div>
+</div>
+</div></section>
+<section class="set"><div class="wrap">
+<details><summary>설정</summary>
+<div class="grid">
+<label>복용 마감 시각<input type="time" id="fDead" value="12:00"></label>
+<label>마감 후 알림 간격<select id="fInt"><option value="10">10분</option><option value="15" selected>15분</option><option value="20">20분</option><option value="30">30분</option></select></label>
+<label>점심약 알약 개수<input type="number" id="fCnt" min="1" max="8" value="2"></label>
+<label>알림 소리<select id="fSnd"><option value="1">부드러운 소리 켜기</option><option value="0">소리 끄기</option></select></label>
+</div>
+<div class="row"><button class="btn" id="wake">화면 켜 두기: 켜짐</button><button class="btn" id="perm">기기 알림 허용</button><button class="btn" id="test">알림 미리 듣기</button><button class="btn" id="manual">사진 없이 오늘 기록</button></div>
+<p id="permnote" style="font-size:13px;color:var(--mute);margin:0 0 14px"></p>
+</details>
+</div></section>
+
+<script>
+window.FIREBASE_CONFIG={apiKey:'AIzaSyDnZGWCz2M2Mc7oRUDstLdPz7NCcwlOWZ0',authDomain:'jieummath.firebaseapp.com',projectId:'jieummath',storageBucket:'jieummath.firebasestorage.app',messagingSenderId:'466923976500',appId:'1:466923976500:web:f2de1697cabf246f34d761'};
+</script>
+<script type="module">
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const toMin=s=>{const p=String(s||'12:00').split(':').map(Number);return p[0]*60+(p[1]||0)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['일','월','화','수','목','금','토'];
+let S={deadline:'12:00',interval:15,count:2,sound:true,keepAwake:true};
+let recs={},view=new Date(),lastNudge=0,pend=null,actx=null,cloud=null;
+view.setDate(1);
+try{Object.assign(S,JSON.parse(localStorage.getItem('medS')||'{}'));recs=JSON.parse(localStorage.getItem('medR')||'{}')}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('medS',JSON.stringify(S));if(!cloud||!cloud.uid)localStorage.setItem('medR',JSON.stringify(recs))}catch(e){}};
+
+function pill(filled,late){const c=late?'var(--amber)':'var(--green)';return `<svg viewBox="0 0 120 60" role="img" aria-label="${filled?'복용함':'아직'}"><g transform="rotate(-18 60 30)"><rect x="10" y="12" width="100" height="36" rx="18" fill="${filled?c:'none'}" stroke="${filled?c:'var(--mute)'}" stroke-width="3" ${filled?'':'stroke-dasharray="7 6"'}/>${filled?'<rect x="60" y="12" width="50" height="36" rx="18" fill="#fff" opacity=".28"/><path d="M22 22h30" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>':''}</g></svg>`}
+
+function render(){
+ const now=new Date(),tk=dkey(now),r=recs[tk],nm=now.getHours()*60+now.getMinutes(),dm=toMin(S.deadline),late=!r&&nm>=dm;
+ $('#today').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일`;
+ $('#rule').textContent=`마감 ${S.deadline} · ${S.interval}분 간격 알림`;
+ $('#need').textContent=+S.count;
+ const chip=$('#chip');chip.className='chip'+(r?' ok':late?' late':'');
+ chip.textContent=r?`${r.time} 복용 완료`:late?'아직 안 드셨어요':'복용 전';
+ $('#env').classList.toggle('late',late);
+ $('#slots').innerHTML=Array.from({length:Math.max(1,+S.count||2)},()=>pill(!!r,r&&r.late)).join('');
+ const arc=$('#arc'),C=314.16;
+ if(r){$('#big').textContent=r.time;$('#sm').textContent=r.photo?'사진 기록 완료':'기록 완료';arc.style.stroke='var(--green)';arc.setAttribute('stroke-dashoffset',0)}
+ else if(!late){const left=dm-nm;$('#big').textContent=Math.floor(left/60)+':'+pad(left%60);$('#sm').textContent='마감까지';arc.style.stroke='var(--green)';arc.setAttribute('stroke-dashoffset',(C*(1-Math.min(1,nm/dm))).toFixed(1))}
+ else{const over=nm-dm;$('#big').textContent='+'+Math.floor(over/60)+':'+pad(over%60);$('#sm').textContent='마감 지남';arc.style.stroke='var(--coral)';arc.setAttribute('stroke-dashoffset',0)}
+ $('#msg').innerHTML=r?`오늘 점심약을 <b>${esc(r.time)}</b>에 드셨어요.${r.late?' 마감보다 늦었지만 잘 챙기셨어요.':''}`:late?`마감 ${esc(S.deadline)}이 지났어요. 사진이 올라올 때까지 <b>${S.interval}분마다</b> 알려 드릴게요.`:`손바닥에 오늘 점심약 <b>${+S.count}알</b>을 올리고 사진을 찍어 주세요.`;
+ $('#camtxt').textContent=r?'사진 다시 찍어 바꾸기':'손 위 약 사진 찍기';
+ $('#undo').hidden=!r;$('#banner').classList.toggle('on',late);
+ renderTrack(now);
+}
+
+function renderTrack(now){
+ const tk=dkey(now),dm=toMin(S.deadline),nm=now.getHours()*60+now.getMinutes();
+ const all=Object.values(recs).sort((a,b)=>a.date<b.date?1:-1);
+ const startK=all.length?all[all.length-1].date:tk;
+ const y=now.getFullYear(),m=now.getMonth();let due=0,took=0,ontime=0;
+ for(let d=1;d<=now.getDate();d++){const k=dkey(new Date(y,m,d));const r=recs[k];if(k<startK||(k===tk&&!r&&nm<dm))continue;due++;if(r){took++;if(!r.late)ontime++}}
+ $('#s1').textContent=due?Math.round(took/due*100)+'%':'–';
+ $('#s2').textContent=took?ontime+'/'+took+'일':'–';
+ let st=0,c=new Date(now);if(!recs[tk])c.setDate(c.getDate()-1);while(recs[dkey(c)]){st++;c.setDate(c.getDate()-1)}
+ $('#s3').textContent=st+'일';
+ const t=all.slice(0,30).map(r=>toMin(r.time));$('#s4').textContent=t.length?(()=>{const a=Math.round(t.reduce((p,q)=>p+q,0)/t.length);return pad(Math.floor(a/60))+':'+pad(a%60)})():'–';
+ const vy=view.getFullYear(),vm=view.getMonth();$('#mlabel').textContent=`${vy}년 ${vm+1}월`;
+ const first=new Date(vy,vm,1).getDay(),dim=new Date(vy,vm+1,0).getDate();let h=DAYS.map(d=>`<div class="w">${d}</div>`).join('')+'<div></div>'.repeat(first);
+ for(let d=1;d<=dim;d++){const k=dkey(new Date(vy,vm,d)),r=recs[k];let cls='d';
+  if(r)cls+=r.late?' lt':' on';else if(k>=startK&&(k<tk||(k===tk&&nm>=dm)))cls+=' ms';if(k===tk)cls+=' td';
+  h+=`<div class="${cls}" title="${k}${r?' '+esc(r.time):''}"><span>${d}</span><i></i></div>`}
+ $('#cal').innerHTML=h;
+ const safe=u=>typeof u==='string'&&u.startsWith('data:image/jpeg;base64,')?u:'';
+ $('#list').innerHTML=all.length?all.slice(0,7).map(r=>{const dt=new Date(r.date+'T12:00');const p=safe(r.photo);return `<li>${p?`<img src="${p}" alt="">`:'<span class="ph"></span>'}<div><span class="tm">${esc(r.time)}</span> · ${dt.getMonth()+1}월 ${dt.getDate()}일 ${DAYS[dt.getDay()]}<small>${p?'사진 기록':'사진 없이 기록'}${r.late?' · 마감 후':''}</small></div></li>`}).join(''):'<li style="color:var(--mute)">아직 기록이 없어요. 첫 사진을 찍으면 여기 쌓입니다.</li>';
+}
+
+async function shrink(file,max){const url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);return cv.toDataURL('image/jpeg',.72)}
+
+async function onPhoto(file){if(!file)return;primeAudio();const data=await shrink(file,520);pend={data};$('#pimg').src=data;$('#prev').classList.add('on')}
+
+async function record(photo){
+ const now=new Date(),k=dkey(now);
+ const r={date:k,time:hm(now),ts:now.getTime(),late:now.getHours()*60+now.getMinutes()>toMin(S.deadline),photo:photo||null};
+ recs[k]=r;saveLocal();pend=null;$('#prev').classList.remove('on');$('#cam').value='';render();tick();
+ if(cloud&&cloud.uid)cloud.put('dose-'+k,r);
+}
+
+function primeAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function chime(){if(!S.sound||!actx)return;try{const t=actx.currentTime;[523.25,659.25].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.35);g.gain.linearRampToValueAtTime(.07,t+i*.35+.05);g.gain.exponentialRampToValueAtTime(.001,t+i*.35+.9);o.connect(g).connect(actx.destination);o.start(t+i*.35);o.stop(t+i*.35+1)})}catch(e){}}
+function nudge(){chime();document.title='점심약 드실 시간';try{if('Notification' in window&&Notification.permission==='granted')new Notification('점심약 드셨나요?',{body:'약을 손에 올리고 사진을 찍어 주세요.',tag:'medcheck',icon:'icons/med-192.png'})}catch(e){}const b=$('#banner');b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
+
+let wl=null,wlBusy=false;
+function wb(){$('#wake').textContent='화면 켜 두기: '+(S.keepAwake?(wl?'켜짐 · 작동 중':'켜짐'):'꺼짐')}
+async function wakeOn(manual){if(wl||wlBusy)return;wlBusy=true;try{if(!('wakeLock' in navigator))throw 0;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;wb()})}catch(e){wl=null;if(manual)$('#permnote').textContent='이 브라우저에서는 화면 켜 두기를 쓸 수 없어요. 아이폰 설정의 자동 잠금을 이용해 주세요.'}wlBusy=false;wb()}
+function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}wb()}
+
+function tick(){const now=new Date(),r=recs[dkey(now)],nm=now.getHours()*60+now.getMinutes(),late=!r&&nm>=toMin(S.deadline);
+ if(late&&Date.now()-lastNudge>=S.interval*60000-5000){lastNudge=Date.now();nudge()}
+ if(!late)document.title='점심약 확인';
+ const win=!r&&nm>=toMin(S.deadline)-60;
+ if(S.keepAwake&&win&&document.visibilityState==='visible')wakeOn(false);else if(!win)wakeOff();
+ render()}
+
+let wt=null;function saveSettings(){saveLocal();render();clearTimeout(wt);wt=setTimeout(()=>{if(cloud&&cloud.uid)cloud.put('settings',{...S})},700)}
+function fillForm(){$('#fDead').value=S.deadline;$('#fInt').value=String(S.interval);$('#fCnt').value=S.count;$('#fSnd').value=S.sound?'1':'0';wb()}
+
+$('#cam').addEventListener('change',e=>onPhoto(e.target.files[0]));
+$('#retake').addEventListener('click',()=>{pend=null;$('#prev').classList.remove('on');$('#cam').value='';$('#cam').click()});
+$('#save').addEventListener('click',()=>pend&&record(pend.data));
+let undoArm=0;$('#undo').addEventListener('click',e=>{if(Date.now()-undoArm>4000){undoArm=Date.now();e.target.textContent='한 번 더 누르면 취소';return}
+ const k=dkey(new Date());delete recs[k];saveLocal();e.target.textContent='오늘 기록 취소';lastNudge=0;if(cloud&&cloud.uid)cloud.del('dose-'+k);tick()});
+$('#manual').addEventListener('click',()=>record(null));
+$('#pm').addEventListener('click',()=>{view.setMonth(view.getMonth()-1);render()});
+$('#nm').addEventListener('click',()=>{view.setMonth(view.getMonth()+1);render()});
+$('#fDead').addEventListener('change',e=>{S.deadline=e.target.value||'12:00';lastNudge=0;saveSettings()});
+$('#fInt').addEventListener('change',e=>{S.interval=+e.target.value;saveSettings()});
+$('#fCnt').addEventListener('change',e=>{S.count=Math.min(8,Math.max(1,+e.target.value||2));saveSettings()});
+$('#fSnd').addEventListener('change',e=>{S.sound=e.target.value==='1';saveSettings()});
+$('#wake').addEventListener('click',()=>{S.keepAwake=!S.keepAwake;saveSettings();if(S.keepAwake)wakeOn(true);else wakeOff();wb()});
+$('#test').addEventListener('click',()=>{primeAudio();const s=S.sound;S.sound=true;chime();S.sound=s});
+$('#perm').addEventListener('click',async()=>{primeAudio();const n=$('#permnote');try{if(!('Notification' in window))throw 0;const p=await Notification.requestPermission();n.textContent=p==='granted'?'기기 알림이 켜졌어요.':'기기 알림이 허용되지 않았어요. 소리와 화면 알림으로 알려 드릴게요.'}catch(e){n.textContent='이 브라우저에서는 기기 알림을 쓸 수 없어요. 홈 화면에 추가한 뒤 다시 눌러 보세요.'}});
+document.addEventListener('pointerdown',primeAudio,{once:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tick()});
+fillForm();render();setInterval(tick,20000);tick();
+
+/* 구글 로그인 + 온라인 저장: 집필 기록·결제일 관리와 같은 jieummath Firebase 프로젝트, users/{uid}/medcheck/{문서} */
+const SDK='https://www.gstatic.com/firebasejs/10.14.1/';
+const setSync=t=>{$('#sync').textContent=t};
+try{
+ const [appM,authM,fs]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
+ const app=appM.initializeApp(window.FIREBASE_CONFIG,'medcheck');
+ const auth=authM.getAuth(app);
+ let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(app)}
+ let unsub=null,pending=0;
+ const track=p=>{pending++;setSync('저장 중…');p.then(()=>{pending--;if(!pending)setSync('온라인 저장됨')}).catch(()=>{pending--;setSync('저장 실패 · 다시 시도해 주세요')})};
+ cloud={uid:null,
+  put:(id,v)=>track(fs.setDoc(fs.doc(db,'users',cloud.uid,'medcheck',id),JSON.parse(JSON.stringify(v)))),
+  del:id=>track(fs.deleteDoc(fs.doc(db,'users',cloud.uid,'medcheck',id)))};
+ $('#acct').addEventListener('click',async()=>{
+  if(cloud.uid){if($('#acct').dataset.arm!=='1'){$('#acct').dataset.arm='1';$('#acct').textContent='한 번 더 누르면 로그아웃';setTimeout(()=>{$('#acct').dataset.arm='';if(cloud.uid)$('#acct').textContent='로그아웃'},4000);return}await authM.signOut(auth);return}
+  const p=new authM.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await authM.signInWithPopup(auth,p)}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){await authM.signInWithRedirect(auth,p)}else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request'){$('#note').textContent='로그인하지 못했어요. 카카오톡 같은 앱 안의 브라우저라면 사파리로 열어 주세요. ('+(e.code||'')+')'}}
+ });
+ authM.onAuthStateChanged(auth,async u=>{
+  if(unsub){unsub();unsub=null}
+  if(!u){cloud.uid=null;$('#acct').textContent='구글 로그인';setSync('이 기기에만 저장 중');try{recs=JSON.parse(localStorage.getItem('medR')||'{}')}catch(e){recs={}}render();return}
+  cloud.uid=u.uid;$('#acct').textContent='로그아웃';setSync('불러오는 중…');
+  const col=fs.collection(db,'users',u.uid,'medcheck');
+  const snap=await fs.getDocs(col).catch(()=>null);
+  if(snap&&snap.empty){let local={};try{local=JSON.parse(localStorage.getItem('medR')||'{}')}catch(e){}for(const r of Object.values(local))cloud.put('dose-'+r.date,r);cloud.put('settings',{...S})}
+  unsub=fs.onSnapshot(col,s=>{const R={};for(const d of s.docs){const v=d.data();if(d.id==='settings')Object.assign(S,v);else if(d.id.startsWith('dose-')&&v.date)R[v.date]=v}recs=R;fillForm();tick();if(!pending)setSync(s.metadata.fromCache?'오프라인 · 연결되면 저장':'온라인 저장됨')},()=>setSync('불러오지 못했어요'));
+ });
+}catch(e){setSync('이 기기에만 저장 중');$('#acct').hidden=true}
+</script>
+</body>
+</html>
