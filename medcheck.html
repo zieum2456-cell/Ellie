@@ -219,7 +219,9 @@ async function record(photo){
 
 function primeAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 function chime(){if(!S.sound||!actx)return;try{const t=actx.currentTime;[523.25,659.25].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.35);g.gain.linearRampToValueAtTime(.07,t+i*.35+.05);g.gain.exponentialRampToValueAtTime(.001,t+i*.35+.9);o.connect(g).connect(actx.destination);o.start(t+i*.35);o.stop(t+i*.35+1)})}catch(e){}}
-function nudge(){chime();document.title='점심약 드실 시간';try{if('Notification' in window&&Notification.permission==='granted')new Notification('점심약 드셨나요?',{body:'약을 손에 올리고 사진을 찍어 주세요.',tag:'medcheck',icon:'icons/med-192.png'})}catch(e){}const b=$('#banner');b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
+let swReg=null;if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{})}
+async function showNote(){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body:'약을 손에 올리고 사진을 찍어 주세요.',tag:'medcheck',renotify:true,icon:'icons/med-192.png'};const r=swReg||(navigator.serviceWorker&&await navigator.serviceWorker.getRegistration());if(r&&r.showNotification){await r.showNotification('점심약 드셨나요?',o)}else{new Notification('점심약 드셨나요?',o)}}catch(e){}}
+function nudge(){chime();document.title='점심약 드실 시간';showNote();const b=$('#banner');b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
 
 let wl=null,wlBusy=false;
 function wb(){$('#wake').textContent='화면 켜 두기: '+(S.keepAwake?(wl?'켜짐 · 작동 중':'켜짐'):'꺼짐')}
