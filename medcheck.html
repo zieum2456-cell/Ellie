@@ -37,13 +37,18 @@ button{cursor:pointer}
 .chip.late{background:#fff;color:#cf4329}.chip.ok{background:#fff;color:#0f6e4f}
 .acct{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;min-height:36px}
 .sync{font-size:12px;opacity:.85}
+.pnav{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.14);margin-bottom:16px}
+.pnav a{color:#fff;text-decoration:none;padding:6px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:.85}
+.pnav a[aria-current]{background:#fff;color:var(--band);opacity:1;font-weight:700}
+.top .wrap.navw{display:block}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-<div><h1>점심약 확인</h1><p id="today">오늘</p></div>
+<header class="top"><div class="wrap navw">
+<nav class="pnav" aria-label="페이지"><a href="medcheck.html" aria-current="page">점심약</a><a href="bp.html">혈압</a></nav>
+<div class="wrap" style="padding:0"><div><h1>점심약 확인</h1><p id="today">오늘</p></div>
 <div class="tr"><span class="chip" id="chip">불러오는 중</span><button class="acct" id="acct">구글 로그인</button><span class="sync" id="sync">이 기기에만 저장 중</span></div>
-</div></header>
+</div></div></header>
 
 <style>
 .env{position:relative;margin-top:-52px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35);overflow:hidden}

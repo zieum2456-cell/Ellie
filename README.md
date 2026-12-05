@@ -17,3 +17,9 @@
 1. 저장소 **Settings → Pages → Source: Deploy from a branch, Branch: `main` / `(root)`** → Save
 2. 몇 분 뒤 위 주소로 접속
 3. 아이폰 사파리에서 공유 → **홈 화면에 추가**
+
+## 혈압 기록 (bp.html)
+- 주소: https://zieum2456-cell.github.io/Ellie/bp.html
+- 점심약 페이지와 위쪽 탭으로 오갑니다. 같은 구글 계정으로 로그인 상태가 이어집니다.
+- 저장 위치: Firestore `users/{uid}/bp/{기록id}`
+- 처음 열면 12/2~12/5 시트 기록 20건이 들어가 있습니다.
