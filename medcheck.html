@@ -233,7 +233,9 @@ function wb(){$('#wake').textContent='화면 켜 두기: '+(S.keepAwake?(wl?'켜
 async function wakeOn(manual){if(wl||wlBusy)return;wlBusy=true;try{if(!('wakeLock' in navigator))throw 0;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;wb()})}catch(e){wl=null;if(manual)$('#permnote').textContent='이 브라우저에서는 화면 켜 두기를 쓸 수 없어요. 아이폰 설정의 자동 잠금을 이용해 주세요.'}wlBusy=false;wb()}
 function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}wb()}
 
-function tick(){const now=new Date(),r=recs[dkey(now)],nm=now.getHours()*60+now.getMinutes(),late=!r&&nm>=toMin(S.deadline);
+/* 홈 화면 아이콘 배지: 오늘 기록이 없으면 1, 기록하면 지움 (아이폰은 알림 허용 후에만 표시) */
+function badge(on){try{if(on&&navigator.setAppBadge)navigator.setAppBadge(1).catch(()=>{});else if(!on&&navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}}
+function tick(){const now=new Date(),r=recs[dkey(now)],nm=now.getHours()*60+now.getMinutes(),late=!r&&nm>=toMin(S.deadline);badge(!r);
  if(late&&Date.now()-lastNudge>=S.interval*60000-5000){lastNudge=Date.now();nudge()}
  if(!late)document.title='점심약 확인';
  const win=!r&&nm>=toMin(S.deadline)-60;
