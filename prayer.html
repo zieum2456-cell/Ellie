@@ -205,7 +205,11 @@ let S={deadline:'11:00',interval:30,sound:true,keepAwake:true,cloudAudio:true};
 let recs={},view=new Date(),lastNudge=0,pend=null,actx=null,cloud=null;
 view.setDate(1);
 try{Object.assign(S,JSON.parse(localStorage.getItem('prayS')||'{}'));recs=JSON.parse(localStorage.getItem('prayR')||'{}')}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem('prayS',JSON.stringify(S));if(!cloud||!cloud.uid)localStorage.setItem('prayR',JSON.stringify(recs))}catch(e){}};
+/* 로그인 상태였다면 계정 기록이 도착할 때까지 알림을 미룸 (앱을 열자마자 울리던 문제) */
+let authReady=!localStorage.getItem('prayU');
+if(!authReady){try{recs=JSON.parse(localStorage.getItem('prayRc')||'{}')}catch(e){recs={}}}
+setTimeout(()=>{if(!authReady){authReady=true;tick()}},15000);
+const saveLocal=()=>{try{localStorage.setItem('prayS',JSON.stringify(S));if(!cloud||!cloud.uid)localStorage.setItem('prayR',JSON.stringify(recs));else localStorage.setItem('prayRc',JSON.stringify(recs))}catch(e){}};
 
 /* ── 녹음 파일 보관: 이 기기(IndexedDB) ── */
 const idb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('prayer',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
@@ -438,7 +442,7 @@ function wakeOff(){if(rec)return;if(wl){wl.release().catch(()=>{});wl=null}wb()}
 
 function badge(on){try{if(on&&navigator.setAppBadge)navigator.setAppBadge(1).catch(()=>{});else if(!on&&navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}}
 function tick(){const now=new Date(),r=recs[dkey(now)],nm=now.getHours()*60+now.getMinutes(),late=!r&&nm>=toMin(S.deadline);badge(!r);
- if(late&&!rec&&Date.now()-lastNudge>=S.interval*60000-5000){lastNudge=Date.now();nudge()}
+ if(authReady&&late&&!rec&&Date.now()-lastNudge>=S.interval*60000-5000){lastNudge=Date.now();nudge()}
  if(!late)document.title='아침기도';
  if(rec||(!r&&document.visibilityState==='visible'&&S.keepAwake))wakeOn(false);else wakeOff();
  if(!rec)render()}
@@ -490,16 +494,16 @@ try{
  });
  authM.onAuthStateChanged(auth,async u=>{
   if(unsub){unsub();unsub=null}
-  if(!u){cloud.uid=null;$('#acct').textContent='구글 로그인';setSync('이 기기에만 저장 중');try{recs=JSON.parse(localStorage.getItem('prayR')||'{}')}catch(e){recs={}}render();return}
-  cloud.uid=u.uid;$('#acct').textContent='로그아웃';setSync('불러오는 중…');
+  if(!u){cloud.uid=null;authReady=true;try{localStorage.removeItem('prayU');localStorage.removeItem('prayRc')}catch(e){}$('#acct').textContent='구글 로그인';setSync('로그인 전 · 이 기기에만 저장 중');try{recs=JSON.parse(localStorage.getItem('prayR')||'{}')}catch(e){recs={}}render();return}
+  cloud.uid=u.uid;try{localStorage.setItem('prayU',u.uid)}catch(e){}$('#acct').textContent='로그아웃';setSync('불러오는 중…');
   const col=fs.collection(db,'users',u.uid,'prayer');
   const snap=await fs.getDocs(col).catch(()=>null);
   if(snap&&snap.empty){let local={};try{local=JSON.parse(localStorage.getItem('prayR')||'{}')}catch(e){}
    for(const r of Object.values(local)){if(r.audio&&S.cloudAudio){const l=await idb.get(r.date);if(l&&l.buf){const n=Math.ceil(l.buf.byteLength/CH);r.chunks=n;for(let i=0;i<n;i++)cloud.putA(r.date+'-'+i,{date:r.date,i,n,type:l.type,data:b64(l.buf.slice(i*CH,(i+1)*CH))})}}cloud.put('day-'+r.date,r)}
    cloud.put('settings',{...S})}
-  unsub=fs.onSnapshot(col,s=>{const R={};for(const d of s.docs){const v=d.data();if(d.id==='settings')Object.assign(S,v);else if(d.id.startsWith('day-')&&v.date)R[v.date]=v}recs=R;fillForm();tick();if(!pending)setSync(s.metadata.fromCache?'오프라인 · 연결되면 저장':'온라인 저장됨')},()=>setSync('불러오지 못했어요'));
+  unsub=fs.onSnapshot(col,s=>{const R={};for(const d of s.docs){const v=d.data();if(d.id==='settings')Object.assign(S,v);else if(d.id.startsWith('day-')&&v.date)R[v.date]=v}recs=R;if(!s.metadata.fromCache||R[dkey(new Date())])authReady=true;saveLocal();fillForm();tick();if(!pending)setSync(s.metadata.fromCache?'오프라인 · 연결되면 저장':'온라인 저장됨')},()=>setSync('불러오지 못했어요'));
  });
-}catch(e){setSync('이 기기에만 저장 중');$('#acct').hidden=true}
+}catch(e){authReady=true;setSync('이 기기에만 저장 중');$('#acct').hidden=true}
 </script>
 <script>
 /* 새로고침: 홈 화면 앱에도 작동. 주소 끝에 시각을 붙여 아이폰 저장본 대신 최신 페이지를 받아 옴 */

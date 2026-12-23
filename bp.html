@@ -249,7 +249,7 @@ try{
  });
  authM.onAuthStateChanged(auth,async u=>{
   if(unsub){unsub();unsub=null}
-  if(!u){cloud.uid=null;$('#acct').textContent='구글 로그인';setSync('이 기기에만 저장 중');loadLocal();render();return}
+  if(!u){cloud.uid=null;$('#acct').textContent='구글 로그인';setSync('로그인 전 · 이 기기에만 저장 중');loadLocal();render();return}
   cloud.uid=u.uid;$('#acct').textContent='로그아웃';setSync('불러오는 중…');
   const col=fs.collection(db,'users',u.uid,'bp');
   const snap=await fs.getDocs(col).catch(()=>null);

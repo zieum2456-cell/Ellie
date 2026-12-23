@@ -171,7 +171,11 @@ let S={deadline:'12:00',interval:15,count:2,sound:true,keepAwake:true};
 let recs={},view=new Date(),lastNudge=0,pend=null,actx=null,cloud=null;
 view.setDate(1);
 try{Object.assign(S,JSON.parse(localStorage.getItem('medS')||'{}'));recs=JSON.parse(localStorage.getItem('medR')||'{}')}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem('medS',JSON.stringify(S));if(!cloud||!cloud.uid)localStorage.setItem('medR',JSON.stringify(recs))}catch(e){}};
+/* 로그인 상태였다면 계정 기록이 도착할 때까지 알림을 미룸 (앱을 열자마자 울리던 문제) */
+let ready=!localStorage.getItem('medU');
+if(!ready){try{recs=JSON.parse(localStorage.getItem('medRc')||'{}')}catch(e){recs={}}}
+setTimeout(()=>{if(!ready){ready=true;tick()}},15000);
+const saveLocal=()=>{try{localStorage.setItem('medS',JSON.stringify(S));if(!cloud||!cloud.uid)localStorage.setItem('medR',JSON.stringify(recs));else localStorage.setItem('medRc',JSON.stringify(recs))}catch(e){}};
 
 function pill(filled,late){const c=late?'var(--amber)':'var(--green)';return `<svg viewBox="0 0 120 60" role="img" aria-label="${filled?'복용함':'아직'}"><g transform="rotate(-18 60 30)"><rect x="10" y="12" width="100" height="36" rx="18" fill="${filled?c:'none'}" stroke="${filled?c:'var(--mute)'}" stroke-width="3" ${filled?'':'stroke-dasharray="7 6"'}/>${filled?'<rect x="60" y="12" width="50" height="36" rx="18" fill="#fff" opacity=".28"/><path d="M22 22h30" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>':''}</g></svg>`}
 
@@ -240,7 +244,7 @@ function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}wb()}
 /* 홈 화면 아이콘 배지: 오늘 기록이 없으면 1, 기록하면 지움 (아이폰은 알림 허용 후에만 표시) */
 function badge(on){try{if(on&&navigator.setAppBadge)navigator.setAppBadge(1).catch(()=>{});else if(!on&&navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}}
 function tick(){const now=new Date(),r=recs[dkey(now)],nm=now.getHours()*60+now.getMinutes(),late=!r&&nm>=toMin(S.deadline);badge(!r);
- if(late&&Date.now()-lastNudge>=S.interval*60000-5000){lastNudge=Date.now();nudge()}
+ if(ready&&late&&Date.now()-lastNudge>=S.interval*60000-5000){lastNudge=Date.now();nudge()}
  if(!late)document.title='점심약 확인';
  const win=!r&&nm>=toMin(S.deadline)-60;
  if(S.keepAwake&&win&&document.visibilityState==='visible')wakeOn(false);else if(!win)wakeOff();
@@ -288,14 +292,14 @@ try{
  });
  authM.onAuthStateChanged(auth,async u=>{
   if(unsub){unsub();unsub=null}
-  if(!u){cloud.uid=null;$('#acct').textContent='구글 로그인';setSync('이 기기에만 저장 중');try{recs=JSON.parse(localStorage.getItem('medR')||'{}')}catch(e){recs={}}render();return}
-  cloud.uid=u.uid;$('#acct').textContent='로그아웃';setSync('불러오는 중…');
+  if(!u){cloud.uid=null;ready=true;try{localStorage.removeItem('medU');localStorage.removeItem('medRc')}catch(e){}$('#acct').textContent='구글 로그인';setSync('로그인 전 · 이 기기에만 저장 중');try{recs=JSON.parse(localStorage.getItem('medR')||'{}')}catch(e){recs={}}render();return}
+  cloud.uid=u.uid;try{localStorage.setItem('medU',u.uid)}catch(e){}$('#acct').textContent='로그아웃';setSync('불러오는 중…');
   const col=fs.collection(db,'users',u.uid,'medcheck');
   const snap=await fs.getDocs(col).catch(()=>null);
   if(snap&&snap.empty){let local={};try{local=JSON.parse(localStorage.getItem('medR')||'{}')}catch(e){}for(const r of Object.values(local))cloud.put('dose-'+r.date,r);cloud.put('settings',{...S})}
-  unsub=fs.onSnapshot(col,s=>{const R={};for(const d of s.docs){const v=d.data();if(d.id==='settings')Object.assign(S,v);else if(d.id.startsWith('dose-')&&v.date)R[v.date]=v}recs=R;fillForm();tick();if(!pending)setSync(s.metadata.fromCache?'오프라인 · 연결되면 저장':'온라인 저장됨')},()=>setSync('불러오지 못했어요'));
+  unsub=fs.onSnapshot(col,s=>{const R={};for(const d of s.docs){const v=d.data();if(d.id==='settings')Object.assign(S,v);else if(d.id.startsWith('dose-')&&v.date)R[v.date]=v}recs=R;if(!s.metadata.fromCache||R[dkey(new Date())])ready=true;saveLocal();fillForm();tick();if(!pending)setSync(s.metadata.fromCache?'오프라인 · 연결되면 저장':'온라인 저장됨')},()=>setSync('불러오지 못했어요'));
  });
-}catch(e){setSync('이 기기에만 저장 중');$('#acct').hidden=true}
+}catch(e){ready=true;setSync('이 기기에만 저장 중');$('#acct').hidden=true}
 </script>
 <script>
 /* 새로고침: 홈 화면 앱에도 작동. 주소 끝에 시각을 붙여 아이폰 저장본 대신 최신 페이지를 받아 옴 */
