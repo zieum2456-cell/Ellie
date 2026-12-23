@@ -37,6 +37,7 @@ button{cursor:pointer}
 .chip.late{background:#fff;color:#cf4329}.chip.ok{background:#fff;color:#0f6e4f}
 .acct{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;min-height:36px}
 .sync{font-size:12px;opacity:.85}
+.btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pnav{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.14);margin-bottom:16px}
 .pnav a{color:#fff;text-decoration:none;padding:6px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:.85}
 .pnav a[aria-current]{background:#fff;color:var(--band);opacity:1;font-weight:700}
@@ -47,7 +48,7 @@ button{cursor:pointer}
 <header class="top"><div class="wrap navw">
 <nav class="pnav" aria-label="페이지"><a href="medcheck.html" aria-current="page">점심약</a><a href="bp.html">혈압</a><a href="prayer.html">아침기도</a></nav>
 <div class="wrap" style="padding:0"><div><h1>점심약 확인</h1><p id="today">오늘</p></div>
-<div class="tr"><span class="chip" id="chip">불러오는 중</span><button class="acct" id="acct">구글 로그인</button><span class="sync" id="sync">이 기기에만 저장 중</span></div>
+<div class="tr"><span class="chip" id="chip">불러오는 중</span><span class="btns"><button class="acct" id="reload" type="button" aria-label="최신 버전으로 새로고침">↻ 새로고침</button><button class="acct" id="acct">구글 로그인</button></span><span class="sync" id="sync">이 기기에만 저장 중</span></div>
 </div></div></header>
 
 <style>
@@ -292,6 +293,12 @@ try{
   unsub=fs.onSnapshot(col,s=>{const R={};for(const d of s.docs){const v=d.data();if(d.id==='settings')Object.assign(S,v);else if(d.id.startsWith('dose-')&&v.date)R[v.date]=v}recs=R;fillForm();tick();if(!pending)setSync(s.metadata.fromCache?'오프라인 · 연결되면 저장':'온라인 저장됨')},()=>setSync('불러오지 못했어요'));
  });
 }catch(e){setSync('이 기기에만 저장 중');$('#acct').hidden=true}
+</script>
+<script>
+/* 새로고침: 홈 화면 앱에도 작동. 주소 끝에 시각을 붙여 아이폰 저장본 대신 최신 페이지를 받아 옴 */
+document.getElementById('reload').addEventListener('click',e=>{
+ if(window.busyReload&&window.busyReload()){e.currentTarget.textContent='녹음을 저장한 뒤 눌러 주세요';setTimeout(()=>{e.target.textContent='↻ 새로고침'},3000);return}
+ e.currentTarget.textContent='불러오는 중…';location.replace(location.pathname+'?v='+Date.now()+location.hash)});
 </script>
 </body>
 </html>
