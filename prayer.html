@@ -34,7 +34,10 @@ button{cursor:pointer}
 .chip.late{background:#fff;color:#cf4329}.chip.ok{background:#fff;color:#4b3f8f}
 .acct{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;min-height:36px}
 .sync{font-size:12px;opacity:.85}
-.btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ttl{display:flex;align-items:center;gap:10px}
+.rl{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:none;color:#fff;display:grid;place-items:center;padding:0}
+.rl.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.rl.no{animation:no .35s ease 2}@keyframes no{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .pnav{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.14);margin-bottom:16px;flex-wrap:wrap}
 .pnav a{color:#fff;text-decoration:none;padding:6px 16px;border-radius:999px;font-size:14px;font-weight:500;opacity:.85}
 .pnav a[aria-current]{background:#fff;color:var(--band);opacity:1;font-weight:700}
@@ -126,8 +129,8 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:p
 <body>
 <header class="top"><div class="wrap navw">
 <nav class="pnav" aria-label="페이지"><a href="medcheck.html">점심약</a><a href="bp.html">혈압</a><a href="prayer.html" aria-current="page">아침기도</a></nav>
-<div class="wrap" style="padding:0"><div><h1>아침기도</h1><p id="today">오늘</p></div>
-<div class="tr"><span class="chip" id="chip">불러오는 중</span><span class="btns"><button class="acct" id="reload" type="button" aria-label="최신 버전으로 새로고침">↻ 새로고침</button><button class="acct" id="acct">구글 로그인</button></span><span class="sync" id="sync">이 기기에만 저장 중</span></div>
+<div class="wrap" style="padding:0"><div><div class="ttl"><h1>아침기도</h1><button class="rl" id="reload" type="button" aria-label="새로고침" title="새로고침"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div><p id="today">오늘</p></div>
+<div class="tr"><span class="chip" id="chip">불러오는 중</span><button class="acct" id="acct">구글 로그인</button><span class="sync" id="sync">이 기기에만 저장 중</span></div>
 </div></div></header>
 
 <main class="wrap">
@@ -500,9 +503,9 @@ try{
 </script>
 <script>
 /* 새로고침: 홈 화면 앱에도 작동. 주소 끝에 시각을 붙여 아이폰 저장본 대신 최신 페이지를 받아 옴 */
-document.getElementById('reload').addEventListener('click',e=>{
- if(window.busyReload&&window.busyReload()){e.currentTarget.textContent='녹음을 저장한 뒤 눌러 주세요';setTimeout(()=>{e.target.textContent='↻ 새로고침'},3000);return}
- e.currentTarget.textContent='불러오는 중…';location.replace(location.pathname+'?v='+Date.now()+location.hash)});
+document.getElementById('reload').addEventListener('click',e=>{const b=e.currentTarget;
+ if(window.busyReload&&window.busyReload()){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');const n=document.getElementById('note');if(n)n.textContent='녹음을 저장하거나 다시 녹음을 마친 뒤 새로고침해 주세요.';return}
+ b.classList.add('spin');location.replace(location.pathname+'?v='+Date.now()+location.hash)});
 </script>
 </body>
 </html>
