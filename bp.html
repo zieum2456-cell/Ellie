@@ -254,7 +254,7 @@ try{
   const col=fs.collection(db,'users',u.uid,'bp');
   const snap=await fs.getDocs(col).catch(()=>null);
   if(snap&&snap.empty){loadLocal();for(const r of Object.values(recs))cloud.put(r.id,r)}
-  unsub=fs.onSnapshot(col,s=>{const R={};for(const d of s.docs){const v=d.data();if(v&&v.date)R[d.id]=v}recs=R;saveLocal();render();if(!pending)setSync(s.metadata.fromCache?'오프라인 · 연결되면 저장':'온라인 저장됨')},()=>setSync('불러오지 못했어요'));
+  unsub=fs.onSnapshot(col,{includeMetadataChanges:true},s=>{const R={};for(const d of s.docs){const v=d.data();if(v&&v.date)R[d.id]=v}recs=R;saveLocal();render();if(!pending)setSync(s.metadata.fromCache?(navigator.onLine===false?'오프라인 · 연결되면 저장':'연결 확인 중…'):'온라인 저장됨')},()=>setSync('불러오지 못했어요'));
  });
 }catch(e){setSync('이 기기에만 저장 중');$('#acct').hidden=true}
 </script>
