@@ -93,6 +93,22 @@ audio{width:100%;height:44px}
 .list .hd{display:flex;gap:12px;align-items:center}
 .play{width:44px;height:44px;border-radius:50%;border:0;background:var(--sun);color:var(--ink);flex:none;display:grid;place-items:center}
 .play[disabled]{opacity:.4;cursor:default}
+.list .hd>div{flex:1}
+.sv{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:14px;flex:none}
+.sv[disabled]{opacity:.4;cursor:default}
+.mix{margin-top:22px}
+.mix .rng{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.mix .rng label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.mix input[type=date]{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.picks{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;border-top:1px solid var(--line)}
+.picks li{border-bottom:1px solid var(--line)}
+.picks label{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 2px;cursor:pointer}
+.picks input{width:20px;height:20px;accent-color:var(--acc)}
+.picks small{color:var(--mute);margin-left:auto;font-variant-numeric:tabular-nums}
+.mixfoot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.mixfoot .btn.main{flex:1 1 220px;min-height:48px;font-size:16px}
+.gapopt{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+progress{width:100%;height:10px;accent-color:var(--acc)}
 .list .tm{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .list small{display:block;color:var(--mute);font-size:13px}
 .list audio{margin-top:8px}
@@ -145,6 +161,15 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:p
 <div class="card"><div class="mhead"><button class="nav" id="pm" aria-label="이전 달">‹</button><b id="mlabel"></b><button class="nav" id="nm" aria-label="다음 달">›</button></div><div class="cal" id="cal"></div>
 <div class="leg"><span><i style="background:var(--acc)"></i>마감 전</span><span><i style="background:var(--gold)"></i>마감 후</span><span><i style="border:2px solid var(--coral)"></i>기록 없음</span></div></div>
 <div class="card"><b style="font-size:17px">최근 기록</b><ul class="list" id="list"></ul></div>
+</div>
+<div class="card mix">
+<b style="font-size:17px">녹음 합치기</b>
+<p style="margin:4px 0 0;color:var(--mute);font-size:14px">고른 녹음을 날짜 순서대로 이어 MP3 파일 하나로 만들어요.</p>
+<div class="rng"><label>시작일<input type="date" id="mFrom"></label><label>종료일<input type="date" id="mTo"></label><button class="btn" id="mAll" style="min-height:44px">모두 선택</button></div>
+<ul class="picks" id="picks"></ul>
+<div class="mixfoot"><label class="gapopt"><input type="checkbox" id="mGap" checked style="width:18px;height:18px;accent-color:var(--acc)">녹음 사이에 2초 쉼</label></div>
+<div class="mixfoot"><button class="btn main" id="mGo">하나의 파일로 만들기</button></div>
+<div id="mProg" hidden style="margin-top:10px"><progress id="mBar" max="100" value="0"></progress><p id="mTxt" style="margin:4px 0 0;font-size:14px;color:var(--mute)"></p></div>
 </div>
 </div></section>
 <section class="set"><div class="wrap">
@@ -319,15 +344,81 @@ function renderTrack(now){
   if(r)cls+=r.late?' lt':' on';else if(k>=startK&&(k<tk||(k===tk&&nm>=dm)))cls+=' ms';if(k===tk)cls+=' td';
   h+=`<div class="${cls}" title="${k}${r?' '+esc(r.time):''}"><span>${d}</span><i></i></div>`}
  $('#cal').innerHTML=h;
- $('#list').innerHTML=all.length?all.slice(0,7).map(r=>{const dt=new Date(r.date+'T12:00');return `<li data-k="${esc(r.date)}"><div class="hd"><button class="play" ${r.audio?'':'disabled'} aria-label="${dt.getMonth()+1}월 ${dt.getDate()}일 녹음 듣기"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></button><div><span class="tm">${esc(r.time)}</span> · ${dt.getMonth()+1}월 ${dt.getDate()}일 ${DAYS[dt.getDay()]}<small>${r.audio?'녹음 '+mmss(r.dur):'녹음 없이 기록'}${r.late?' · 마감 후':''}</small></div></div></li>`}).join(''):'<li style="color:var(--mute)">아직 기록이 없어요. 첫 기도를 녹음하면 여기 쌓입니다.</li>';
+ renderPicks();
+ $('#list').innerHTML=all.length?all.slice(0,7).map(r=>{const dt=new Date(r.date+'T12:00');return `<li data-k="${esc(r.date)}"><div class="hd"><button class="play" ${r.audio?'':'disabled'} aria-label="${dt.getMonth()+1}월 ${dt.getDate()}일 녹음 듣기"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></button><div><span class="tm">${esc(r.time)}</span> · ${dt.getMonth()+1}월 ${dt.getDate()}일 ${DAYS[dt.getDay()]}<small>${r.audio?'녹음 '+mmss(r.dur):'녹음 없이 기록'}${r.late?' · 마감 후':''}</small></div>${r.audio?'<button class="sv">파일로 저장</button>':''}</div></li>`}).join(''):'<li style="color:var(--mute)">아직 기록이 없어요. 첫 기도를 녹음하면 여기 쌓입니다.</li>';
 }
 $('#list').addEventListener('click',async e=>{
+ const sv=e.target.closest('.sv');if(sv){saveOne(sv);return}
  const b=e.target.closest('.play');if(!b||b.disabled)return;const li=b.closest('li'),k=li.dataset.k;
  let a=li.querySelector('audio');if(a){a.paused?a.play():a.pause();return}
  b.disabled=true;const small=li.querySelector('small'),was=small.textContent;small.textContent='불러오는 중…';
  const blob=await loadAudio(k);b.disabled=false;small.textContent=was;
  if(!blob){small.textContent=was+' · 이 기기에서 들을 수 없어요';return}
  a=document.createElement('audio');a.controls=true;a.setAttribute('playsinline','');a.src=URL.createObjectURL(blob);li.appendChild(a);a.play().catch(()=>{});
+});
+
+/* ── 파일로 저장 · 합치기 ── */
+const extOf=t=>/webm/.test(t)?'webm':/ogg/.test(t)?'ogg':/mpeg|mp3/.test(t)?'mp3':'m4a';
+const ready=new WeakMap(); // 버튼 → 준비된 파일 (공유 창이 막히면 한 번 더 눌러 열기)
+async function deliver(file,btn,label){
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:file.name});ready.delete(btn);btn.textContent=label;return}
+  catch(e){if(e&&e.name==='AbortError'){btn.textContent=label;return}
+   if(e&&e.name==='NotAllowedError'){ready.set(btn,file);btn.textContent='눌러서 저장하기';return}}
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);ready.delete(btn);btn.textContent=label;
+}
+async function saveOne(btn){
+ if(ready.has(btn))return deliver(ready.get(btn),btn,'파일로 저장');
+ const k=btn.closest('li').dataset.k;btn.disabled=true;btn.textContent='준비 중…';
+ const blob=await loadAudio(k);btn.disabled=false;
+ if(!blob){btn.textContent='불러오지 못했어요';return}
+ const file=new File([blob],`아침기도_${k}.${extOf(blob.type)}`,{type:blob.type||'audio/mp4'});
+ deliver(file,btn,'파일로 저장');
+}
+let picked=null; // 사용자가 고른 날짜들 (null이면 범위 안 전부)
+function renderPicks(){
+ const f=$('#mFrom'),t=$('#mTo');
+ if(!f.value){const n=new Date();f.value=dkey(new Date(n.getFullYear(),n.getMonth(),1));t.value=dkey(n)}
+ const a=f.value<=t.value?f.value:t.value,b=f.value<=t.value?t.value:f.value;
+ const rs=Object.values(recs).filter(r=>r.audio&&r.date>=a&&r.date<=b).sort((x,y)=>x.date<y.date?-1:1);
+ $('#picks').innerHTML=rs.length?rs.map(r=>{const dt=new Date(r.date+'T12:00');const on=!picked||picked.has(r.date);return `<li><label><input type="checkbox" value="${esc(r.date)}" ${on?'checked':''}>${dt.getMonth()+1}월 ${dt.getDate()}일 ${DAYS[dt.getDay()]} · ${esc(r.time)}<small>${mmss(r.dur)}</small></label></li>`}).join(''):'<li style="padding:12px 2px;color:var(--mute)">이 기간에는 녹음이 없어요.</li>';
+ updMix();
+}
+function chosen(){return [...$('#picks').querySelectorAll('input:checked')].map(i=>i.value)}
+function updMix(){const c=chosen(),tot=c.reduce((p,k)=>p+((recs[k]&&recs[k].dur)||0),0);const b=$('#mGo');if(ready.has(b))return;b.disabled=c.length<1;b.textContent=c.length?`${c.length}개 합쳐서 파일 만들기 · ${mmss(tot)}`:'합칠 녹음을 골라 주세요'}
+$('#picks').addEventListener('change',()=>{picked=new Set(chosen());ready.delete($('#mGo'));updMix()});
+['#mFrom','#mTo'].forEach(s=>$(s).addEventListener('change',()=>{picked=null;ready.delete($('#mGo'));renderPicks()}));
+$('#mAll').addEventListener('click',()=>{picked=null;ready.delete($('#mGo'));renderPicks()});
+let lameP=null;const loadLame=()=>lameP||(lameP=new Promise((res,rej)=>{if(window.lamejs)return res();const sc=document.createElement('script');sc.src='vendor/lame.min.js';sc.onload=res;sc.onerror=()=>{lameP=null;rej(new Error('lame'))};document.head.appendChild(sc)}));
+const idle=()=>new Promise(r=>setTimeout(r,0));
+$('#mGo').addEventListener('click',async()=>{
+ const btn=$('#mGo');if(ready.has(btn))return deliver(ready.get(btn),btn,btn.dataset.label);
+ const keys=chosen();if(!keys.length)return;
+ const prog=$('#mProg'),bar=$('#mBar'),txt=$('#mTxt');prog.hidden=false;btn.disabled=true;
+ const set=(v,m)=>{bar.value=v;txt.textContent=m};
+ try{
+  primeAudio();await loadLame();
+  const RATE=22050,GAP=$('#mGap').checked?2:0,bufs=[];
+  for(let i=0;i<keys.length;i++){set(i/keys.length*40,`녹음 불러오는 중 ${i+1}/${keys.length}`);
+   const blob=await loadAudio(keys[i]);if(!blob){txt.textContent=`${keys[i]} 녹음을 불러오지 못해 건너뛰었어요.`;continue}
+   try{bufs.push(await actx.decodeAudioData(await blob.arrayBuffer()))}catch(e){}}
+  if(!bufs.length)throw new Error('none');
+  set(45,'이어 붙이는 중…');
+  const total=bufs.reduce((p,b)=>p+b.duration,0)+GAP*(bufs.length-1);
+  const off=new OfflineAudioContext(1,Math.ceil(total*RATE)+1,RATE);let at=0;
+  for(const b of bufs){const s=off.createBufferSource();s.buffer=b;s.connect(off.destination);s.start(at);at+=b.duration+GAP}
+  const pcm=(await off.startRendering()).getChannelData(0);
+  const enc=new lamejs.Mp3Encoder(1,RATE,48),out=[],BL=1152,i16=new Int16Array(BL);
+  for(let i=0;i<pcm.length;i+=BL){const n=Math.min(BL,pcm.length-i);for(let j=0;j<n;j++){const v=Math.max(-1,Math.min(1,pcm[i+j]));i16[j]=v<0?v*32768:v*32767}
+   const o=enc.encodeBuffer(n===BL?i16:i16.subarray(0,n));if(o.length)out.push(new Uint8Array(o));
+   if((i/BL)%400===0){set(50+i/pcm.length*48,`MP3로 만드는 중 ${Math.round(i/pcm.length*100)}%`);await idle()}}
+  const e2=enc.flush();if(e2.length)out.push(new Uint8Array(e2));
+  const name=keys.length===1?`아침기도_${keys[0]}.mp3`:`아침기도_${keys[0]}~${keys[keys.length-1]}.mp3`;
+  const file=new File(out,name,{type:'audio/mpeg'});
+  set(100,`완성 · ${bufs.length}개 · ${mmss(total)} · ${(file.size/1048576).toFixed(1)}MB`);
+  btn.disabled=false;btn.dataset.label=btn.textContent;ready.set(btn,file);btn.textContent='눌러서 저장하기';
+ }catch(e){btn.disabled=false;set(0,e&&e.message==='lame'?'변환 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.':'파일을 만들지 못했어요. 다시 시도해 주세요.');updMix()}
 });
 
 function primeAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
